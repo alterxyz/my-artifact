@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- The social preview image of the index, 1200 x 630. `bun run og` renders
+     this page to site/og.png with headless Chrome, together with
+     site/apple-touch-icon.png. It copies the index's paper, ink and moss
+     colours and the system serif and sans fonts that site/style.css names;
+     render it on macOS so those fonts are present. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --paper: #f7f5ee; --ink: #242e28; --muted: #5f645b; --line: #dadcd1; --moss: #768763; --star: #9eaf81; --serif: Georgia, "Songti SC", "Noto Serif SC", serif; --sans: "Inter", "PingFang SC", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body { background: var(--paper); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; padding: 0 76px; display: flex; flex-direction: column; }
+  .masthead { height: 116px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 18px; font-size: 17px; font-weight: 700; letter-spacing: .1em; }
+  .brand-icon { font-family: Georgia, serif; font-size: 50px; letter-spacing: -7px; line-height: 1; margin-right: 8px; }
+  .brand-icon span { color: #728b48; }
+  .brand-divider { font-weight: 400; color: #8a8f83; margin-left: 8px; }
+  .brand-section { font-size: 19px; font-weight: 400; letter-spacing: .01em; }
+  .eyebrow { font-size: 14px; letter-spacing: .2em; display: flex; align-items: center; gap: 12px; color: var(--ink); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #79924e; }
+  .intro { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  h1 { position: relative; font-family: var(--serif); font-size: 112px; font-weight: 500; line-height: 1.22; letter-spacing: -.045em; margin-top: 26px; width: fit-content; }
+  h1 em { font-style: normal; color: var(--moss); }
+  .star { position: absolute; top: 18px; right: -150px; font-family: Georgia, serif; font-size: 128px; color: var(--star); line-height: 1; }
+  .foot { height: 92px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; font-size: 15px; letter-spacing: .14em; color: var(--muted); }
+  .url { font-size: 21px; letter-spacing: .04em; color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="masthead">
+    <span class="brand"><span class="brand-icon">a<span>·</span></span>ALTERXYZ<span class="brand-divider">/</span><span class="brand-section">artifacts</span></span>
+    <span class="eyebrow"><span class="dot"></span>A PERSONAL COLLECTION</span>
+  </div>
+  <div class="intro">
+    <h1>想法的<br><em>另一种形状。</em><span class="star">✳</span></h1>
+  </div>
+  <div class="foot">
+    <span>PAGES · EXPLORATIONS · LITTLE THINGS</span>
+    <span class="url">artifact.alterxyz.com</span>
+  </div>
+</body>
+</html>

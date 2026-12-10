@@ -12,6 +12,38 @@ const pages = [];
 const cards = [];
 const coverAssets = new Map();
 const llmsRows = [];
+const SITE = 'https://artifact.alterxyz.com';
+const COVER_EXTENSIONS = ['.webp', '.png', '.jpg', '.jpeg', '.avif'];
+// Head tags a shared or saved artifact page needs: icons, description,
+// canonical address and the Open Graph / X card. Each is added only when the
+// page does not carry it already, so the page's own choices win.
+function headTags(html, item, pageUrl, coverUrl) {
+  const end = html.search(/<\/head>/i);
+  if (end < 0) throw new Error(`Missing closing head: ${item.slug}`);
+  const head = html.slice(0, end);
+  const tags = [];
+  if (!/<link[^>]+rel=["']?(?:shortcut )?icon(?![\w-])/i.test(head)) tags.push('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
+  if (!/rel=["']apple-touch-icon["']/i.test(head)) tags.push('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
+  if (!/<meta[^>]+name=["']description["']/i.test(head)) tags.push(`<meta name="description" content="${escape(item.description)}">`);
+  if (!/rel=["']canonical["']/i.test(head)) tags.push(`<link rel="canonical" href="${pageUrl}">`);
+  const og = { 'og:type': 'article', 'og:site_name': 'Alterxyz Artifacts', 'og:title': item.title, 'og:description': item.description, 'og:url': pageUrl };
+  // A tag counts as present whether the page wrote it with property= or name=.
+  const declares = key => new RegExp(`(?:property|name)=["']?${key}["'\\s>]`, 'i').test(head);
+  // The cover goes in only when the page names no image of its own.
+  if (coverUrl && !declares('og:image')) Object.assign(og, { 'og:image': coverUrl, 'og:image:alt': item.cover_alt });
+  for (const [property, content] of Object.entries(og)) {
+    if (!declares(property)) tags.push(`<meta property="${property}" content="${escape(content)}">`);
+  }
+  if (!declares('twitter:card')) tags.push(`<meta name="twitter:card" content="${coverUrl ? 'summary_large_image' : 'summary'}">`);
+  return { at: end, tags };
+}
+const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+async function checkedPng(name, width, height) {
+  const bytes = await readFile(resolve(root, 'site', name));
+  if (bytes.length < 24 || !bytes.subarray(0, 8).equals(pngSignature)) throw new Error(`site/${name} is not a PNG. Run \`bun run og\`.`);
+  const size = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  if (size[0] !== width || size[1] !== height) throw new Error(`site/${name} is ${size.join(' x ')}, not ${width} x ${height}. Run \`bun run og\`.`);
+}
 // llms.txt (llmstxt.org): the collection as plain Markdown for language models.
 const llmsLine = value => String(value).replace(/\s+/g, ' ').trim();
 // Parentheses are percent-encoded so an external URL cannot end the Markdown link early.
@@ -38,9 +70,12 @@ for (const item of items) {
     const source = await publicFile(item.file, ['.html'], 'HTML');
     const original = await readFile(source, 'utf8');
     if (!original.includes('</body>')) throw new Error(`Missing closing body: ${item.slug}`);
-    const backLink = '<nav aria-label="返回索引与源码" style="max-width:46rem;margin:0 auto;padding:0 1.25rem 2rem;font:13px/1.6 system-ui,sans-serif"><a href="/" style="color:inherit;text-decoration:underline;text-underline-offset:4px">← 返回 Artifacts 索引</a><p>© 2026 <a href="https://alterxyz.com/" style="color:inherit">alterxyz</a> · AGPL-3.0-or-later · 无担保 · <a href="https://github.com/alterxyz/my-artifact" style="color:inherit">源码与商业授权</a></p></nav>';
-    pages.push({ path: `artifacts/${item.slug}/index.html`, content: original.replace('</body>', `${backLink}\n</body>`) });
+    const backLink = '<nav aria-label="返回索引与源码" style="max-width:46rem;margin:0 auto;padding:0 1.25rem 2rem;font:13px/1.6 system-ui,sans-serif"><a href="/" style="display:inline-block;padding:6px 0;color:inherit;text-decoration:underline;text-underline-offset:4px">← 返回 Artifacts 索引</a><p>© 2026 <a href="https://alterxyz.com/" style="display:inline-block;padding:4px 0;color:inherit">alterxyz</a> · AGPL-3.0-or-later · 无担保 · <a href="https://github.com/alterxyz/my-artifact" style="display:inline-block;padding:4px 0;color:inherit">源码与商业授权</a></p></nav>';
     href = `/artifacts/${item.slug}/`;
+    const coverExtension = typeof item.cover === 'string' ? COVER_EXTENSIONS.find(extension => item.cover.endsWith(extension)) : undefined;
+    const { at, tags } = headTags(original, item, `${SITE}${href}`, coverExtension && `${SITE}/artifacts/${item.slug}/cover${coverExtension}`);
+    const withHead = tags.length ? `${original.slice(0, at)}${tags.join('\n')}\n${original.slice(at)}` : original;
+    pages.push({ path: `artifacts/${item.slug}/index.html`, content: withHead.replace('</body>', `${backLink}\n</body>`) });
   } else {
     const target = new URL(item.url);
     if (!['https:', 'http:'].includes(target.protocol)) throw new Error(`External artifacts need an HTTP(S) URL: ${item.slug}`);
@@ -49,7 +84,7 @@ for (const item of items) {
   let coverPreview;
   if (item.cover !== undefined) {
     if (typeof item.cover_alt !== 'string' || !item.cover_alt.trim()) throw new Error(`Missing cover_alt: ${item.slug}`);
-    const extensions = ['.webp', '.png', '.jpg', '.jpeg', '.avif'];
+    const extensions = COVER_EXTENSIONS;
     const source = await publicFile(item.cover, extensions, 'cover image');
     const extension = extensions.find(extension => source.endsWith(extension));
     const path = `artifacts/${item.slug}/cover${extension}`;
@@ -64,9 +99,14 @@ for (const item of items) {
 }
 // Newest collection date first; later manifest entries win same-day ties.
 const orderedCards = cards.sort((a, b) => b.added.localeCompare(a.added) || b.index - a.index);
+// The first cover on the page is the largest thing on screen at load: fetch it first.
+const firstCover = orderedCards.find(card => card.html.includes(' loading="lazy" decoding="async"'));
+if (firstCover) firstCover.html = firstCover.html.replace(' loading="lazy" decoding="async"', ' fetchpriority="high" decoding="async"');
 const template = await readFile(resolve(root, 'site/index.html'), 'utf8');
 pages.push({ path: 'index.html', content: template.replace('{{COUNT}}', String(items.length).padStart(2, '0')).replace('{{ARTIFACTS}}', orderedCards.map(card => card.html).join('\n')) });
-const assetNames = ['style.css', 'favicon.svg', '404.html'];
+const assetNames = ['style.css', 'favicon.svg', '404.html', 'og.png', 'apple-touch-icon.png'];
+await checkedPng('og.png', 1200, 630);
+await checkedPng('apple-touch-icon.png', 180, 180);
 const expected = new Set([...pages.map(page => page.path), ...coverAssets.keys(), ...assetNames, '_headers', 'robots.txt', 'sitemap.xml', 'llms.txt']);
 // Publish only the current allowlist. Preserve stale generated output locally,
 // so removing a manifest entry cannot accidentally republish its old page.

@@ -19,6 +19,15 @@ The build also writes `llms.txt`, the collection as plain Markdown for
 language models. The index masthead and footer, and the note the build adds
 under each artifact, link back to the home page <https://alterxyz.com/>.
 
+For sharing and saving, the build adds to each artifact page the head tags it
+lacks: icon links, description, canonical address, and Open Graph and X card
+tags that use the manifest's title, description and cover. A tag the page
+already has is left as it is. The index declares `site/og.png` as its preview
+image. `bun run og` renders `site/og.png` (1200 x 630) from
+`scripts/og-card.html`, and `site/apple-touch-icon.png` (180 x 180) from
+`site/favicon.svg`, with Google Chrome on macOS; commit both images. The
+build stops if either is missing or the wrong size.
+
 `dist/` is generated. Do not edit it. Stale generated output is moved into ignored
 `.local/stale-builds/` so removed collection entries cannot remain public. Only
 `dist/` is uploaded; never deploy the project root.

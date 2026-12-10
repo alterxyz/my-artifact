@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "og": "node scripts/og.mjs",
     "dev": "bun run build && wrangler dev",
     "check": "node scripts/check-public-files.mjs && bun run build && wrangler deploy --dry-run",
     "deploy": "node scripts/check-public-files.mjs && bun run build && wrangler deploy",
