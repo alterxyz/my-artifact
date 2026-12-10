@@ -15,6 +15,10 @@ Worker or Pages project for each HTML file.
 - `wrangler.jsonc`: configuration for the whole site, including its existing Worker name and domain.
 - `LICENSING.md`, `LICENSE`, `legal/ICLA.md`: AGPL and commercial licensing boundaries.
 
+The build also writes `llms.txt`, the collection as plain Markdown for
+language models. The index masthead and footer, and the note the build adds
+under each artifact, link back to the home page <https://alterxyz.com/>.
+
 `dist/` is generated. Do not edit it. Stale generated output is moved into ignored
 `.local/stale-builds/` so removed collection entries cannot remain public. Only
 `dist/` is uploaded; never deploy the project root.
